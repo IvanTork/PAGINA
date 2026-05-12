@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroSmart Ultra - Distrito 025</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="app-wrapper">
+        <header class="main-header">
+            <div class="user-profile">
+                <div class="avatar">IT</div>
+                <div>
+                    <p class="welcome">Bienvenido,</p>
+                    <p class="user-name">Iván Torres</p>
+                </div>
+            </div>
+            <div class="system-status">
+                <span class="pulse-icon"></span>
+                SISTEMA ACTIVO
+            </div>
+        </header>
+
+        <main class="dashboard">
+            <section id="alert-zone" class="hero-card">
+                <div class="hero-content">
+                    <span class="badge">SUGERENCIA DE RIEGO</span>
+                    <h1 id="m3-val">1,107 <span>m³</span></h1>
+                    <p class="hero-status"><i class="fa-solid fa-droplet"></i> Estrés hídrico crítico detectado</p>
+                </div>
+                <button class="btn-action">Iniciar Riego</button>
+            </section>
+
+            <div class="section-divider">
+                <h3>Estación Meteorológica</h3>
+                <span id="reloj">00:00:00</span>
+            </div>
+
+            <div class="grid-pro">
+                <div class="glass-card">
+                    <div class="card-info">
+                        <i class="fa-solid fa-temperature-high icon-temp"></i>
+                        <div>
+                            <span class="card-label">Temperatura</span>
+                            <h2 class="card-number" id="temp-val">25.3°C</h2>
+                        </div>
+                    </div>
+                    <canvas id="tempChart" class="sparkline"></canvas>
+                </div>
+
+                <div class="glass-card">
+                    <div class="card-info">
+                        <i class="fa-solid fa-droplet icon-hum"></i>
+                        <div>
+                            <span class="card-label">Humedad</span>
+                            <h2 class="card-number" id="hum-val">72%</h2>
+                        </div>
+                    </div>
+                    <canvas id="humChart" class="sparkline"></canvas>
+                </div>
+
+                <div class="glass-card compact">
+                    <span class="card-label">Viento</span>
+                    <p class="card-number-sm" id="wind-val">10.8 <small>km/h</small></p>
+                </div>
+
+                <div class="glass-card compact">
+                    <span class="card-label">Nubosidad</span>
+                    <p class="card-number-sm" id="cloud-val">49 <small>%</small></p>
+                </div>
+            </div>
+        </main>
+
+        <nav class="dock">
+            <a href="#" class="dock-item active"><i class="fa-solid fa-house-chimney"></i></a>
+            <a href="#" class="dock-item"><i class="fa-solid fa-chart-pie"></i></a>
+            <a href="#" class="dock-item"><i class="fa-solid fa-map-location-dot"></i></a>
+            <a href="#" class="dock-item"><i class="fa-solid fa-gear"></i></a>
+        </nav>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
