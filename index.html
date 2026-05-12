@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroSmart Intelligence Pro | Full Stack Monitoring v4.5</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        :root {
+            --bg: #0b0e14;
+            --surface: #161b22;
+            --surface-hover: #1c2128;
+            --surface-accent: #21262d;
+            --accent: #2f81f7;
+            --accent-light: #58a6ff;
+            --accent-glow: rgba(47, 129, 247, 0.2);
+            --danger: #da3633;
+            --warning: #f0883e;
+            --success: #3fb950;
+            --text-main: #f0f6fc;
+            --text-dim: #8b949e;
+            --border: #30363d;
+            --radius-lg: 32px;
+            --radius-md: 20px;
+        }
+
+        /* --- Animaciones de Interfaz --- */
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.97) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* --- Estilos Base --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        body { 
+            background-color: var(--bg); 
+            color: var(--text-main); 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            display: flex; 
+            justify-content: center; 
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding-bottom: 120px;
+        }
+
+        .app-container { width: 100%; max-width: 1000px; padding: 40px 20px; }
+
+        .view { display: none; animation: fadeInScale 0.7s ease-out; }
+        .view.active { display: block; }
+
+        /* --- Header Premium --- */
+        .main-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 45px; 
+            background: var(--surface); 
+            padding: 25px 40px; 
+            border-radius: var(--radius-md); 
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+        }
+
+        .digital-clock {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            padding: 8px 18px;
+            border-radius: 12px;
+            color: var(--accent-light);
+            font-size: 1.3rem;
+            font-weight: 800;
+            border: 1px solid var(--accent);
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* --- Banner con Movimiento Circular de Gradiente --- */
+        .hero-banner { 
+            border-radius: var(--radius-lg); 
+            padding: 60px 40px; 
+            text-align: center; 
+            margin-bottom: 40px; 
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 30px 70px rgba(0,0,0,0.5);
+            background: linear-gradient(-45deg, #196c2e, #2ea043, #114c24, #2ea043);
+            background-size: 400% 400%;
+            animation: gradientShift 10s infinite;
+            position: relative;
+        }
+
+        .banner-label { font-size: 0.9rem; font-weight: 800; text-transform: uppercase; letter-spacing: 6px; color: #fff; opacity: 0.8; }
+        .banner-val { font-size: 6rem; font-weight: 900; margin: 20px 0; letter-spacing: -3px; }
+        .banner-val span { font-size: 2rem; font-weight: 400; opacity: 0.7; margin-left: 10px; }
+
+        /* --- Grid de Telemetría --- */
+        .grid-telemetry { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
+            gap: 25px; 
+            margin-bottom: 50px; 
+        }
+
+        .card-telemetry { 
+            background: var(--surface); 
+            border: 1px solid var(--border); 
+            border-radius: var(--radius-md); 
+            padding: 35px; 
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-telemetry:hover { border-color: var(--accent); transform: translateY(-10px); background: var(--surface-hover); }
+        .card-telemetry i { font-size: 2rem; color: var(--accent); margin-bottom: 20px; display: block; }
+        .card-telemetry .title { font-size: 0.8rem; font-weight: 800; color: var(--text-dim); text-transform: uppercase; }
+        .card-telemetry .data { font-size: 2.5rem; font-weight: 800; margin-top: 10px; }
+
+        /* --- Apartado: SISTEMA DE SENSORES --- */
+        .sensors-container {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .sensor-selector {
+            background: var(--surface-accent);
+            border-radius: var(--radius-lg);
+            padding: 40px;
+            border: 1px solid var(--border);
+        }
+
+        .sensor-node {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 25px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .sensor-node:hover { border-color: var(--success); background: var(--surface-hover); }
+        .sensor-node.active { border-color: var(--accent); background: rgba(47, 129, 247, 0.1); }
+
+        .sensor-node h4 { font-size: 1.1rem; margin-bottom: 8px; }
+        .sensor-node p { font-size: 0.85rem; color: var(--text-dim); }
+
+        .sensor-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 0.65rem;
+            font-weight: 900;
+            padding: 4px 10px;
+            border-radius: 50px;
+            background: var(--bg);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        /* --- Visualización de Datos --- */
+        .chart-wrapper { 
+            background: var(--surface); 
+            border: 1px solid var(--border); 
+            border-radius: var(--radius-lg); 
+            padding: 45px; 
+            margin-bottom: 40px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+
+        .chart-header { margin-bottom: 35px; }
+        .chart-header h3 { font-size: 1.6rem; font-weight: 800; color: #fff; }
+        .chart-header p { color: var(--text-dim); font-size: 0.9rem; margin-top: 5px; }
+
+        /* --- Mapa y Ficha Técnica --- */
+        #map-frame {
+            height: 550px;
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+            border: 1px solid var(--border);
+            z-index: 10;
+        }
+
+        .map-info-strip {
+            background: var(--surface-accent);
+            padding: 35px;
+            border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+
+        .strip-item h5 { color: var(--text-dim); font-size: 0.75rem; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 2px; }
+        .strip-item span { font-size: 1.25rem; font-weight: 800; color: var(--accent-light); }
+
+        /* --- Navegación Inferior (Dock) --- */
+        .navigation-dock { 
+            position: fixed; 
+            bottom: 35px; 
+            left: 50%; 
+            transform: translateX(-50%);
+            background: rgba(22, 27, 34, 0.95); 
+            backdrop-filter: blur(30px); 
+            border: 1px solid var(--border); 
+            padding: 18px 50px; 
+            border-radius: 60px; 
+            display: flex; 
+            gap: 50px; 
+            z-index: 1000;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+        }
+
+        .dock-btn { 
+            color: var(--text-dim); 
+            text-decoration: none; 
+            text-align: center; 
+            font-size: 0.7rem; 
+            font-weight: 800; 
+            text-transform: uppercase;
+        }
+
+        .dock-btn i { font-size: 1.7rem; display: block; margin-bottom: 8px; }
+        .dock-btn.active { color: var(--accent); transform: translateY(-5px); }
+
+        /* --- Tooltips Personalizados --- */
+        .agro-tooltip {
+            padding: 20px;
+            background: var(--surface);
+            border-radius: 15px;
+            border-left: 5px solid var(--accent);
+            margin-top: 25px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <header class="main-header">
+        <div>
+            <h1 style="letter-spacing: -1px;">AgroSmart <span style="color: var(--accent);">Pro v4.5</span></h1>
+            <p style="color: var(--text-dim); font-size: 0.85rem; font-weight: 600;">Monitor de Cultivo de Sorgo | UNRC 2026</p>
+        </div>
+        <div id="digital-clock" class="digital-clock">00:00:00</div>
+    </header>
+
+    <div id="view-live" class="view active">
+        <div class="hero-banner">
+            <span class="banner-label">Eficiencia Hídrica Estimada</span>
+            <div class="banner-val" id="water-saved-display">3,240<span>m³</span></div>
+            <p style="font-weight: 600; font-size: 1.3rem; color: #fff;">Ahorro optimizado mediante red de sensores LoRaWAN.</p>
+        </div>
+
+        <div class="grid-telemetry">
+            <div class="card-telemetry">
+                <i class="fa-solid fa-cloud-sun-rain"></i>
+                <div class="title">Clima Local</div>
+                <div class="data" id="temp-data">24°C</div>
+            </div>
+            <div class="card-telemetry">
+                <i class="fa-solid fa-water"></i>
+                <div class="title">Humedad Suelo</div>
+                <div class="data" id="hum-data">76%</div>
+            </div>
+            <div class="card-telemetry">
+                <i class="fa-solid fa-gauge-high"></i>
+                <div class="title">Viento (N)</div>
+                <div class="data" id="wind-data">12 <small>km/h</small></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-sensors" class="view">
+        <div class="chart-header">
+            <h3>Laboratorio de Simulación de Sensores</h3>
+            <p>Monitoreo en tiempo real de las variables de salud del sorgo.</p>
+        </div>
+        
+        <div class="sensors-container">
+            <div class="sensor-selector">
+                <div class="sensor-node" onclick="updateSensorSim(1, 'Humedad TDR')">
+                    <span class="sensor-badge">ACTIVO</span>
+                    <h4>Nodo 01: Sonda de Humedad TDR</h4>
+                    <p>Precisión electromagnética en la zona radicular profunda.</p>
+                </div>
+                <div class="sensor-node" onclick="updateSensorSim(2, 'Tensiómetro')">
+                    <span class="sensor-badge">ACTIVO</span>
+                    <h4>Nodo 02: Tensiómetro Digital</h4>
+                    <p>Mide el esfuerzo de succión de la raíz para evitar estrés.</p>
+                </div>
+                <div class="sensor-node" onclick="updateSensorSim(3, 'Caudalímetro')">
+                    <span class="sensor-badge" style="color: var(--warning); border-color: var(--warning);">MANTENIMIENTO</span>
+                    <h4>Nodo 03: Caudalímetro Ultrasónico</h4>
+                    <p>Métrica exacta de flujo inyectado en el sistema de goteo.</p>
+                </div>
+            </div>
+
+            <div class="chart-wrapper" style="margin-bottom: 0;">
+                <h4 style="margin-bottom: 20px;" id="sim-title">Análisis de Salud de Cultivo</h4>
+                <div style="height: 350px;">
+                    <canvas id="sensorRadarChart"></canvas>
+                </div>
+                <div class="agro-tooltip">
+                    <i class="fa-solid fa-info-circle" style="color: var(--accent);"></i>
+                    <span id="sim-description">Selecciona un nodo para visualizar la telemetría detallada del área seleccionada.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-analysis" class="view">
+        <div class="chart-wrapper">
+            <div class="chart-header">
+                <h3>Distribución de Superficie Distrito 025</h3>
+                <p>Proporción de cultivos en el ciclo agrícola actual.</p>
+            </div>
+            <div style="height: 400px;">
+                <canvas id="pieChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-wrapper">
+            <div class="chart-header">
+                <h3>Ahorro Hídrico Previsto vs. Tradicional</h3>
+                <p>Toneladas de agua ahorradas por cada 10 hectáreas de sorgo.</p>
+            </div>
+            <div style="height: 350px;">
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-map" class="view">
+        <div class="chart-header">
+            <h3>Geolocalización de Lotes y Nodos</h3>
+            <p>Ficha técnica introductoria de la zona de Tamaulipas.</p>
+        </div>
+        <div id="map-frame"></div>
+        <div class="map-info-strip">
+            <div class="strip-item">
+                <h5>Estado</h5>
+                <span>Tamaulipas</span>
+            </div>
+            <div class="strip-item">
+                <h5>Distrito</h5>
+                <span>025 Reynosa</span>
+            </div>
+            <div class="strip-item">
+                <h5>Cultivo</h5>
+                <span>Sorgo Grano</span>
+            </div>
+            <div class="strip-item">
+                <h5>Área Piloto</h5>
+                <span>15.5 Ha</span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<nav class="navigation-dock">
+    <a href="javascript:void(0)" class="dock-btn active" onclick="navigate('live', this)">
+        <i class="fa-solid fa-house-chimney-window"></i><span>Dashboard</span>
+    </a>
+    <a href="javascript:void(0)" class="dock-btn" onclick="navigate('sensors', this)">
+        <i class="fa-solid fa-microchip"></i><span>Sensores</span>
+    </a>
+    <a href="javascript:void(0)" class="dock-btn" onclick="navigate('analysis', this)">
+        <i class="fa-solid fa-chart-line"></i><span>Análisis</span>
+    </a>
+    <a href="javascript:void(0)" class="dock-btn" onclick="navigate('map', this)">
+        <i class="fa-solid fa-map-location-dot"></i><span>Mapa</span>
+    </a>
+</nav>
+
+<script>
+    // Registro de Plugins de Chart.js
+    Chart.register(ChartDataLabels);
+
+    let myCharts = {};
+    let activeMap = null;
+
+    // --- Control de Navegación ---
+    function navigate(viewId, element) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById('view-' + viewId).classList.add('active');
+        
+        document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+        element.classList.add('active');
+
+        // Inicializar componentes según la vista
+        if(viewId === 'analysis') renderAnalysis();
+        if(viewId === 'sensors') renderSensorSim();
+        if(viewId === 'map') renderMap();
+    }
+
+    // --- Reloj Digital ---
+    setInterval(() => {
+        document.getElementById('digital-clock').innerText = new Date().toLocaleTimeString();
+    }, 1000);
+
+    // --- Simulación de Datos de Telemetría Real-Time ---
+    function updateLiveStats() {
+        const temp = 20 + Math.random() * 10;
+        const hum = 60 + Math.random() * 20;
+        const wind = 5 + Math.random() * 15;
+        const saved = 3000 + Math.floor(Math.random() * 500);
+
+        document.getElementById('temp-data').innerText = temp.toFixed(0) + '°C';
+        document.getElementById('hum-data').innerText = hum.toFixed(0) + '%';
+        document.getElementById('wind-data').innerText = wind.toFixed(1) + ' km/h';
+        document.getElementById('water-saved-display').innerHTML = `${saved.toLocaleString()}<span>m³</span>`;
+    }
+    setInterval(updateLiveStats, 3000);
+
+    // --- Lógica de Gráficas de Análisis ---
+    function renderAnalysis() {
+        if(myCharts.pie) myCharts.pie.destroy();
+        if(myCharts.bar) myCharts.bar.destroy();
+
+        // Pastel con Efecto de Levantamiento y Porcentajes Visibles
+        const ctxP = document.getElementById('pieChart').getContext('2d');
+        myCharts.pie = new Chart(ctxP, {
+            type: 'doughnut',
+            data: {
+                labels: ['Sorgo Grano', 'Maíz', 'Algodón', 'Otros'],
+                datasets: [{
+                    data: [58, 22, 12, 8],
+                    backgroundColor: ['#2f81f7', '#3fb950', '#f0883e', '#8b949e'],
+                    hoverOffset: 35, // EFECTO SOLICITADO
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: {
+                    datalabels: {
+                        color: '#fff',
+                        font: { weight: '800', size: 16 },
+                        formatter: (val) => val + '%'
+                    },
+                    legend: { position: 'bottom', labels: { color: '#8b949e', font: { weight: 'bold' }, padding: 25 } }
+                }
+            }
+        });
+
+        // Gráfico de Barras Comparativo con Elevación
+        const ctxB = document.getElementById('barChart').getContext('2d');
+        myCharts.bar = new Chart(ctxB, {
+            type: 'bar',
+            data: {
+                labels: ['Lote A', 'Lote B', 'Lote C', 'Lote D'],
+                datasets: [
+                    {
+                        label: 'Gasto Tradicional',
+                        data: [1500, 1650, 1480, 1590],
+                        backgroundColor: '#30363d',
+                        borderRadius: 12,
+                        hoverBackgroundColor: '#444c56'
+                    },
+                    {
+                        label: 'Gasto AgroSmart',
+                        data: [1020, 1100, 980, 1050],
+                        backgroundColor: '#2f81f7',
+                        borderRadius: 12,
+                        hoverBackgroundColor: '#58a6ff'
+                    }
+                ]
+            },
+            options: {
+                maintainAspectRatio: false,
+                scales: {
+                    y: { grid: { color: '#30363d' }, ticks: { color: '#8b949e' } },
+                    x: { grid: { display: false }, ticks: { color: '#8b949e' } }
+                },
+                plugins: { datalabels: { display: false } }
+            }
+        });
+    }
+
+    // --- Lógica del Laboratorio de Sensores ---
+    function renderSensorSim() {
+        if(myCharts.radar) myCharts.radar.destroy();
+        const ctxR = document.getElementById('sensorRadarChart').getContext('2d');
+        
+        myCharts.radar = new Chart(ctxR, {
+            type: 'radar',
+            data: {
+                labels: ['Humedad', 'Temperatura', 'Conductividad', 'pH Suelo', 'Fósforo', 'Nitrógeno'],
+                datasets: [{
+                    label: 'Telemetría Nodo Actual',
+                    data: [80, 70, 90, 65, 85, 75],
+                    backgroundColor: 'rgba(47, 129, 247, 0.2)',
+                    borderColor: '#2f81f7',
+                    pointBackgroundColor: '#fff',
+                    borderWidth: 3,
+                    hoverOffset: 15
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: { color: '#30363d' },
+                        grid: { color: '#30363d' },
+                        pointLabels: { color: '#8b949e', font: { size: 11, weight: 'bold' } },
+                        ticks: { display: false }
+                    }
+                },
+                plugins: { datalabels: { display: false } }
+            }
+        });
+    }
+
+    function updateSensorSim(nodeId, nodeName) {
+        document.getElementById('sim-title').innerText = `Analizando: ${nodeName}`;
+        const randomData = Array.from({length: 6}, () => 50 + Math.random() * 50);
+        myCharts.radar.data.datasets[0].data = randomData;
+        myCharts.radar.update();
+
+        const desc = document.getElementById('sim-description');
+        if(nodeId === 1) desc.innerText = "Sonda TDR detecta humedad óptima en el primer horizonte del suelo (0-30cm). Sin riesgo de agrietamiento.";
+        if(nodeId === 2) desc.innerText = "Tensiómetro reporta tensión de 15 kPa. El sorgo está absorbiendo agua sin estrés metabólico.";
+        if(nodeId === 3) desc.innerText = "ERROR: El caudalímetro requiere recalibración de flujo. Los datos actuales podrían tener un margen de error del 5%.";
+    }
+
+    // --- Lógica de Mapa Leaflet ---
+    function renderMap() {
+        if(activeMap) return;
+        activeMap = L.map('map-frame', { zoomControl: false }).setView([26.080, -98.280], 14);
+        
+        L.tileLayer('https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+            subdomains:['mt0','mt1','mt2','mt3']
+        }).addTo(activeMap);
+
+        // Polígono del Lote Piloto
+        const sorgoZone = L.polygon([
+            [26.085, -98.288],
+            [26.085, -98.272],
+            [26.075, -98.272],
+            [26.075, -98.288]
+        ], { color: '#3fb950', fillOpacity: 0.2, weight: 2 }).addTo(activeMap);
+
+        L.marker([26.080, -98.280]).addTo(activeMap)
+            .bindPopup('<b>Nodo Central AgroSmart</b><br>Distrito 025 - Reynosa, Tamps.')
+            .openPopup();
+    }
+
+</script>
+</body>
+</html>
